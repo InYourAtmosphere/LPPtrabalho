@@ -19,12 +19,12 @@
 
 ## 1. Introdução e Contextualização do Problema
 
-No cotidiano universitário, a gestão de espaços físicos enfrenta conflitos recorrentes entre a grade fixa de disciplinas, reservas pontuais para eventos ou reuniões e bloqueios programados para manutenção. Além da disponibilidade de agenda, a alocação adequada de um espaço depende de restrições físicas e de infraestrutura — como a capacidade mínima de assentos e a presença de equipamentos específicos (projetor, ar-condicionado, computadores ou sistema de som).
+No cotidiano universitário, a gestão de espaços físicos enfrenta conflitos recorrentes entre a grade fixa de disciplinas, reservas pontuais para eventos ou reuniões e salas interditadas para manutenção. Além da disponibilidade de uso, a alocação adequada de um espaço depende de restrições físicas e de infraestrutura — como a capacidade mínima de assentos e a presença de equipamentos específicos (projetor, ar-condicionado, quadro branco, computadores ou sistema de som).
 
 Esta microaplicação acadêmica consiste em um **sistema especialista em Prolog** (`salas.pl`) desenvolvido para verificar e prever a disponibilidade de salas em um dia e intervalo de horário específicos. O sistema permite:
 
-1. Consultar se uma sala específica está disponível ou ocupada em determinado dia e horário;
-2. Identificar o **motivo exato** de impedimento (seja por aula regular, reserva de evento, manutenção programada, capacidade insuficiente ou ausência de recurso exigido);
+1. Consultar se uma sala específica está disponível ou indisponível em determinado dia e horário;
+2. Identificar o **motivo exato** de impedimento (seja por aula regular, reserva de evento, sala com a propriedade de manutenção ativa, capacidade insuficiente ou ausência de recurso exigido);
 3. Recomendar automaticamente todas as **salas alternativas livres** que atendam aos requisitos mínimos de capacidade e infraestrutura informados.
 
 ---
@@ -36,7 +36,7 @@ Diferentemente dos paradigmas Imperativo (C) e Orientado a Objetos (Java), nos q
 Na solução implementada em **Prolog**, a arquitetura separa claramente o **conhecimento do domínio** (fatos) da **lógica de dedução** (regras de inferência). Essa escolha traz benefícios diretos para o problema proposto:
 
 * **Ausência de laços imperativos e estado mutável:** A verificação de recursos exigidos é feita por recursão estrutural sobre listas, enquanto a busca por salas e conflitos é conduzida nativamente pelo motor de inferência.
-* **Unificação e termos estruturados:** Os motivos de indisponibilidade são representados como termos compostos semânticos (`aula(...)`, `reserva(...)`, `manutencao(...)`, `falta_recurso(...)`, `capacidade_insuficiente(...)`), facilitando consultas legíveis e expressivas.
+* **Unificação e representação simbólica:** Os motivos de indisponibilidade são representados por átomos e termos compostos semânticos (`aula(...)`, `reserva(...)`, `em_manutencao`, `falta_recurso(...)`, `capacidade_insuficiente(...)`), facilitando consultas legíveis e expressivas.
 * **Mecanismo de *Backtracking*:** As mesmas regras que validam uma sala específica também respondem a consultas abertas (com variáveis livres), enumerando automaticamente todas as salas ou todos os dias disponíveis na semana sem código adicional.
 
 ---
@@ -47,40 +47,40 @@ O código-fonte no arquivo `salas.pl` está organizado em três camadas principa
 
 ### 3.1. Base de Conhecimento (Fatos)
 
-A base de conhecimento modela o calendário acadêmico e a infraestrutura das salas por meio de cinco predicados de fatos:
+A base de conhecimento modela o calendário acadêmico, o estado operacional e a infraestrutura das salas por meio de quatro predicados de fatos:
 
 * `dia_semana(Dia)`: define os dias letivos válidos (`segunda` a `sabado`), garantindo o aterramento (*grounding*) de variáveis antes de operações de negação.
-* `sala(Id, Capacidade, ListaDeRecursos)`: cadastra cada espaço físico, sua lotação máxima e a lista de equipamentos disponíveis.
+* `sala(Id, Capacidade, ListaDePropriedades)`: cadastra cada espaço físico, sua lotação máxima e sua lista de propriedades — contendo os equipamentos disponíveis e, quando o espaço encontra-se interditado, a propriedade `em_manutencao`.
 * `aula(Sala, Dia, HoraInicio, HoraFim, Disciplina)`: registra a grade regular de aulas.
 * `reserva(Sala, Dia, HoraInicio, HoraFim, Evento)`: registra reservas avulsas de eventos e reuniões.
-* `manutencao(Sala, Dia, HoraInicio, HoraFim, Descricao)`: registra bloqueios temporários para manutenção técnica.
 
 **Espaços cadastrados na base de demonstração:**
 
-| ID da Sala | Capacidade | Recursos Disponíveis |
+| ID da Sala | Capacidade | Propriedades (Recursos e Estado) |
 | :--- | :-: | :--- |
 | `cab_101` | 40 | `projetor`, `ar_condicionado`, `quadro_branco` |
 | `cab_102` | 60 | `projetor`, `ar_condicionado`, `som` |
 | `cab_103` | 45 | `projetor`, `ar_condicionado`, `quadro_branco` |
 | `lab_inf_1` | 30 | `computadores`, `projetor`, `ar_condicionado` |
-| `lab_inf_2` | 25 | `computadores`, `ar_condicionado` |
+| `lab_inf_2` | 25 | `computadores`, `ar_condicionado`, `em_manutencao` |
 | `lab_inf_3` | 35 | `computadores`, `projetor`, `ar_condicionado`, `quadro_branco` |
-| `auditorio` | 120 | `projetor`, `ar_condicionado`, `som`, `microfone` |
+| `auditorio` | 120 | `projetor`, `ar_condicionado`, `som` |
 
 ### 3.2. Regras Auxiliares de Inferência
 
-* **`horario_valido(Inicio, Fim)` e `requisitos_validos(CapacidadeMin, RecursosExigidos)`:** validam a consistência dos parâmetros de entrada (intervalo numérico coerente dentro de `0h` a `24h` com `Inicio < Fim`, capacidade não negativa e lista válida de recursos).
+* **`horario_valido(Inicio, Fim)` e `requisitos_validos(CapacidadeMin, RecursosExigidos)`:** validam a consistência dos parâmetros de entrada (intervalo numérico coerente dentro de `0h` a `24h` com `Inicio < Fim`, capacidade não negativa e lista válida de recursos sem o marcador de estado `em_manutencao`).
 * **`horarios_sobrepostos(I1, F1, I2, F2)`:** modela os horários como intervalos semiabertos `[Inicio, Fim)`. Dois intervalos se sobrepõem se, e somente se, `I1 < F2` e `I2 < F1`. Assim, atividades consecutivas (como `19h–21h` e `21h–22h`) não geram falso conflito, enquanto interseções parciais (como `19h–21h` e `20h–22h`) são detectadas imediatamente.
-* **`tem_todos_recursos(RecursosExigidos, RecursosSala)`:** percorre recursivamente a lista de requisitos — o caso base `tem_todos_recursos([], _)` sucede para a lista vazia, e o passo recursivo verifica a pertinência da cabeça com `memberchk/2` antes de validar a cauda.
+* **`sala_em_manutencao(Sala)`:** verifica, com `memberchk/2`, se a propriedade `em_manutencao` está presente na lista de propriedades da sala.
+* **`tem_todos_recursos(RecursosExigidos, PropriedadesSala)`:** percorre recursivamente a lista de requisitos — o caso base `tem_todos_recursos([], _)` sucede para a lista vazia, e o passo recursivo verifica a pertinência da cabeça com `memberchk/2` antes de validar a cauda.
 * **`atende_requisitos(Sala, CapacidadeMin, RecursosExigidos)`:** confirma se a sala possui `Capacidade >= CapacidadeMin` e satisfaz todos os recursos solicitados.
 
 ### 3.3. Regras Principais de Disponibilidade e Recomendação
 
-* **`motivo_indisponibilidade(Sala, Dia, Inicio, Fim, Motivo)`:** verifica se há sobreposição de horário com `aula/5`, `reserva/5` ou `manutencao/5`, unificando o termo exato em `Motivo`.
-* **`motivo_impedimento(Sala, Dia, Inicio, Fim, CapacidadeMin, RecursosExigidos, Motivo)`:** estende a análise de conflitos de agenda para também identificar impedimentos estruturais na sala desejada: `capacidade_insuficiente(CapacidadeSala, CapacidadeMin)` e `falta_recurso(Recurso)`.
-* **`sala_disponivel(Sala, Dia, Inicio, Fim)`:** utiliza a **negação por falha** (`\+ motivo_indisponibilidade(...)`) após validar/aterrar `Sala`, `Dia` e o intervalo de horário, deduzindo se o espaço está livre.
+* **`motivo_indisponibilidade(Sala, Dia, Inicio, Fim, Motivo)`:** verifica se há sobreposição de horário com `aula/5` ou `reserva/5`, ou se a sala possui a propriedade `em_manutencao` ativa (`sala_em_manutencao/1`), unificando o motivo exato em `Motivo`.
+* **`motivo_impedimento(Sala, Dia, Inicio, Fim, CapacidadeMin, RecursosExigidos, Motivo)`:** estende a análise de indisponibilidade para também identificar impedimentos estruturais na sala desejada: `capacidade_insuficiente(CapacidadeSala, CapacidadeMin)` e `falta_recurso(Recurso)`.
+* **`sala_disponivel(Sala, Dia, Inicio, Fim)`:** utiliza a **negação por falha** (`\+ motivo_indisponibilidade(...)`) após validar/aterrar `Sala`, `Dia` e o intervalo de horário, deduzindo se o espaço está livre e operacional.
 * **`verificar_sala(Sala, Dia, Inicio, Fim, Status)`:** consulta declarativa pura (sem uso do operador de corte `!`) que unifica `Status` com `disponivel` ou `indisponivel(Motivo)`, preservando o *backtracking* para consultas abertas.
-* **`salas_alternativas(Dia, Inicio, Fim, CapacidadeMin, RecursosExigidos, SalasLivres)`:** utiliza o metapredicado `findall/3` aliado a `sort/2` para reunir, sem duplicatas, todas as salas livres que cumprem os requisitos desejados.
+* **`salas_alternativas(Dia, Inicio, Fim, CapacidadeMin, RecursosExigidos, SalasLivres)`:** utiliza o metapredicado `findall/3` aliado a `sort/2` para reunir, sem duplicatas, todas as salas livres e operacionais que cumprem os requisitos desejados.
 * **`consultar_reserva(Sala, Dia, Inicio, Fim, CapacidadeMin, RecursosExigidos, Resultado)`:** regra principal integradora do sistema especialista. Retorna `disponivel(Sala)` se a sala escolhida estiver livre e adequada; caso haja qualquer impedimento, retorna `indisponivel(Motivo, alternativas(SalasAlternativas))`.
 
 ---
@@ -119,20 +119,20 @@ Status = disponivel.
 ```
 
 ### Caso 2 — Listagem geral de todas as salas por *Backtracking*
-Passando `Sala` como variável livre, o motor de inferência percorre toda a base e informa a situação exata de cada espaço na segunda-feira das 19h às 21h:
+Passando `Sala` como variável livre, o motor de inferência percorre toda a base e informa a situação exata de cada espaço na segunda-feira das 19h às 21h (incluindo o bloqueio por `em_manutencao` no `lab_inf_2`):
 ```prolog
 ?- verificar_sala(Sala, segunda, 19, 21, Status).
 Sala = cab_101,   Status = indisponivel(aula('Linguagens e Paradigmas de Programacao')) ;
 Sala = lab_inf_1, Status = indisponivel(aula('Banco de Dados')) ;
 Sala = auditorio, Status = indisponivel(reserva('Semana da Computacao')) ;
 Sala = cab_102,   Status = indisponivel(reserva('Reuniao de Colegiado')) ;
-Sala = lab_inf_2, Status = indisponivel(manutencao('Troca de switches de rede')) ;
+Sala = lab_inf_2, Status = indisponivel(em_manutencao) ;
 Sala = cab_103,   Status = disponivel ;
 Sala = lab_inf_3, Status = disponivel.
 ```
 
 ### Caso 3 — Descoberta de dias livres para uma sala específica
-Passando `Dia` como variável livre, o sistema deduz em quais dias da semana a `cab_101` está disponível das 19h às 21h (observando que na sexta-feira a manutenção ocorre das 14h às 18h, sem conflito com as 19h):
+Passando `Dia` como variável livre, o sistema deduz em quais dias da semana a `cab_101` está disponível das 19h às 21h:
 ```prolog
 ?- sala_disponivel(cab_101, Dia, 19, 21).
 Dia = terca ;
@@ -151,13 +151,23 @@ Resultado = indisponivel(
 ).
 ```
 
-### Caso 5 — Recomendação integrada quando falta recurso ou capacidade
-Mesmo estando com a agenda livre na terça-feira (19h–21h), o `lab_inf_2` não possui projetor. O sistema identifica o equipamento ausente e recomenda os laboratórios que possuem todos os recursos exigidos:
+### Caso 5 — Recomendação integrada quando a sala está em manutenção
+Mesmo sem aulas ou eventos agendados na terça-feira (19h–21h), o `lab_inf_2` possui a propriedade `em_manutencao` em seu cadastro. O sistema bloqueia a reserva informando o motivo e sugere os outros laboratórios disponíveis:
 ```prolog
-?- consultar_reserva(lab_inf_2, terca, 19, 21, 20, [computadores, projetor], Resultado).
+?- consultar_reserva(lab_inf_2, terca, 19, 21, 20, [computadores, ar_condicionado], Resultado).
 Resultado = indisponivel(
-    falta_recurso(projetor),
+    em_manutencao,
     alternativas([lab_inf_1, lab_inf_3])
+).
+```
+
+### Caso 6 — Recomendação integrada quando falta recurso ou capacidade
+Na terça-feira (19h–21h), a `cab_101` está livre e comporta 35 alunos, mas não possui sistema de `som`. O sistema identifica o equipamento ausente e recomenda o `auditorio` (já que a `cab_102` está em aula nesse horário):
+```prolog
+?- consultar_reserva(cab_101, terca, 19, 21, 35, [projetor, som], Resultado).
+Resultado = indisponivel(
+    falta_recurso(som),
+    alternativas([auditorio])
 ).
 ```
 De forma análoga, caso a sala desejada não comporte a turma (ex.: solicitar 50 lugares no `lab_inf_1` na quarta-feira das 19h às 21h), o sistema aponta `capacidade_insuficiente(30, 50)` e sugere salas maiores disponíveis:
@@ -169,8 +179,8 @@ Resultado = indisponivel(
 ).
 ```
 
-### Caso 6 — Confirmação de reserva válida e compatível
-Quando a sala solicitada está livre no horário e atende integralmente à capacidade e aos recursos:
+### Caso 7 — Confirmação de reserva válida e compatível
+Quando a sala solicitada está livre, operacional e atende integralmente à capacidade e aos recursos:
 ```prolog
 ?- consultar_reserva(cab_103, segunda, 19, 21, 35, [projetor, ar_condicionado], Resultado).
 Resultado = disponivel(cab_103).
@@ -185,7 +195,7 @@ Resultado = disponivel(cab_103).
 Em conformidade com as diretrizes estabelecidas para a entrega do PFD (Parte 2), declara-se que ferramentas de Inteligência Artificial generativa foram utilizadas como apoio técnico nas seguintes etapas:
 
 1. **Revisão de casos de borda em Prolog:** análise do comportamento da negação por falha (`\+`) com variáveis livres, validação de intervalos de horário e remoção de cortes procedimentais (`!`) desnecessários em `verificar_sala/5` para preservar o *backtracking* completo;
-2. **Refinamento da regra integradora (`consultar_reserva/7`):** unificação da verificação de agenda, capacidade e recursos com a sugestão automática de salas alternativas;
+2. **Refinamento da regra integradora (`consultar_reserva/7`):** unificação da verificação de agenda, estado de manutenção, capacidade e recursos com a sugestão automática de salas alternativas;
 3. **Apoio na estruturação e revisão textual deste relatório técnico.**
 
 Toda a modelagem da base de conhecimento, regras lógicas de inferência e validações dos casos de teste foram revisadas, testadas e compreendidas integralmente pelos membros do grupo.
@@ -194,4 +204,4 @@ Toda a modelagem da base de conhecimento, regras lógicas de inferência e valid
 
 ## 7. Conclusão
 
-O desenvolvimento desta microaplicação demonstrou na prática a expressividade do **Paradigma Lógico** e da linguagem **Prolog** para problemas de decisão, alocação e sistemas especialistas baseados em regras. Com uma base declarativa enxuta e modular, foi possível verificar múltiplos tipos de conflito, validar restrições de infraestrutura recursivamente e recomendar alternativas sem escrever laços imperativos ou controles manuais de estado, aproveitando diretamente a unificação e o *backtracking* do motor de inferência.
+O desenvolvimento desta microaplicação demonstrou na prática a expressividade do **Paradigma Lógico** e da linguagem **Prolog** para problemas de decisão, alocação e sistemas especialistas baseados em regras. Com uma base declarativa enxuta e modular, foi possível verificar múltiplos tipos de impedimento, validar restrições de infraestrutura recursivamente e recomendar alternativas sem escrever laços imperativos ou controles manuais de estado, aproveitando diretamente a unificação e o *backtracking* do motor de inferência.
