@@ -29,25 +29,34 @@ dia_semana(sabado).
 
 % sala(Id, Capacidade, ListaDePropriedades).
 % A lista contem os recursos disponiveis e, quando aplicavel, 'em_manutencao'.
-sala(cab_101,   40,  [projetor, ar_condicionado, quadro_branco]).
-sala(cab_102,   60,  [projetor, ar_condicionado, som]).
-sala(cab_103,   45,  [projetor, ar_condicionado, quadro_branco]).
-sala(lab_inf_1, 30,  [computadores, projetor, ar_condicionado]).
-sala(lab_inf_2, 25,  [computadores, ar_condicionado, em_manutencao]).
-sala(lab_inf_3, 35,  [computadores, projetor, ar_condicionado, quadro_branco]).
-sala(auditorio, 120, [projetor, ar_condicionado, som]).
+sala(cab_101,     40,  [projetor, ar_condicionado, quadro_branco]).
+sala(cab_102,     60,  [projetor, ar_condicionado, som]).
+sala(cab_103,     45,  [projetor, ar_condicionado, quadro_branco]).
+sala(cab_201,     40,  [projetor, ar_condicionado, quadro_branco, em_manutencao]).
+sala(cab_202,     40,  [projetor, ar_condicionado, quadro_branco]).
+sala(cab_203,     60,  [ar_condicionado, quadro_branco]).
+sala(lab_inf_1,   30,  [computadores, projetor, ar_condicionado]).
+sala(lab_inf_2,   30,  [computadores, ar_condicionado, em_manutencao]).
+sala(lab_inf_3,   35,  [computadores, projetor, ar_condicionado, quadro_branco]).
+sala(lab_inf_4,   40,  [computadores, projetor, ar_condicionado, quadro_branco]).
+sala(auditorio,   120, [projetor, ar_condicionado, som]).
+sala(auditorio_2, 80,  [projetor, ar_condicionado, som, quadro_branco]).
 
 % aula(Sala, Dia, HoraInicio, HoraFim, Disciplina).
 aula(cab_101,   segunda, 19, 21, 'Linguagens e Paradigmas de Programacao').
 aula(cab_101,   quarta,  19, 21, 'Linguagens e Paradigmas de Programacao').
 aula(lab_inf_1, segunda, 19, 21, 'Banco de Dados').
+aula(lab_inf_4, segunda, 19, 21, 'Estrutura de Dados').
 aula(cab_102,   terca,   19, 22, 'Projeto de Software').
+aula(cab_203,   terca,   19, 21, 'Calculo Numerico').
 aula(lab_inf_3, quarta,  19, 21, 'Inteligencia Artificial').
+aula(cab_202,   quarta,  19, 21, 'Redes de Computadores').
 aula(cab_103,   quinta,  19, 21, 'Engenharia de Software').
 
 % reserva(Sala, Dia, HoraInicio, HoraFim, Evento).
-reserva(auditorio, segunda, 18, 22, 'Semana da Computacao').
-reserva(cab_102,   segunda, 20, 22, 'Reuniao de Colegiado').
+reserva(auditorio,   segunda, 18, 22, 'Semana da Computacao').
+reserva(cab_102,     segunda, 20, 22, 'Reuniao de Colegiado').
+reserva(auditorio_2, quinta,  18, 21, 'Palestra de Seguranca da Informacao').
 
 
 % ==============================================================================
@@ -212,11 +221,11 @@ consultar_reserva(Sala, Dia, Inicio, Fim, CapacidadeMin, RecursosExigidos,
 % 5) Consulta integrada - sala ocupada na aula de LPP (sugere alternativas automaticamente):
 %    ?- consultar_reserva(cab_101, segunda, 19, 21, 35, [projetor, ar_condicionado], Resultado).
 %
-% 6) Consulta integrada - sala interditada pela propriedade 'em_manutencao':
-%    ?- consultar_reserva(lab_inf_2, terca, 19, 21, 20, [computadores, ar_condicionado], Resultado).
+% 6) Consulta integrada - sala interditada pela propriedade 'em_manutencao' (cab_201 ou lab_inf_2):
+%    ?- consultar_reserva(cab_201, terca, 19, 21, 35, [projetor, ar_condicionado], Resultado).
 %
-% 7) Consulta integrada - sala livre no horario, mas sem recurso exigido (som):
-%    ?- consultar_reserva(cab_101, terca, 19, 21, 35, [projetor, som], Resultado).
+% 7) Consulta integrada - sala livre no horario, mas sem projetor (cab_203 de 60 lugares):
+%    ?- consultar_reserva(cab_203, segunda, 19, 21, 50, [projetor, ar_condicionado], Resultado).
 %
 % 8) Consulta integrada - sala disponivel e atendendo todos os requisitos:
 %    ?- consultar_reserva(cab_103, segunda, 19, 21, 35, [projetor, ar_condicionado], Resultado).

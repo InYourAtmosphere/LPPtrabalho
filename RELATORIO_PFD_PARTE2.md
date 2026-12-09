@@ -54,17 +54,22 @@ A base de conhecimento modela o calendário acadêmico, o estado operacional e a
 * `aula(Sala, Dia, HoraInicio, HoraFim, Disciplina)`: registra a grade regular de aulas.
 * `reserva(Sala, Dia, HoraInicio, HoraFim, Evento)`: registra reservas avulsas de eventos e reuniões.
 
-**Espaços cadastrados na base de demonstração:**
+**Espaços cadastrados na base de demonstração (12 salas):**
 
 | ID da Sala | Capacidade | Propriedades (Recursos e Estado) |
 | :--- | :-: | :--- |
 | `cab_101` | 40 | `projetor`, `ar_condicionado`, `quadro_branco` |
 | `cab_102` | 60 | `projetor`, `ar_condicionado`, `som` |
 | `cab_103` | 45 | `projetor`, `ar_condicionado`, `quadro_branco` |
+| `cab_201` | 40 | `projetor`, `ar_condicionado`, `quadro_branco`, `em_manutencao` |
+| `cab_202` | 40 | `projetor`, `ar_condicionado`, `quadro_branco` |
+| `cab_203` | 60 | `ar_condicionado`, `quadro_branco` *(sem projetor)* |
 | `lab_inf_1` | 30 | `computadores`, `projetor`, `ar_condicionado` |
-| `lab_inf_2` | 25 | `computadores`, `ar_condicionado`, `em_manutencao` |
+| `lab_inf_2` | 30 | `computadores`, `ar_condicionado`, `em_manutencao` |
 | `lab_inf_3` | 35 | `computadores`, `projetor`, `ar_condicionado`, `quadro_branco` |
+| `lab_inf_4` | 40 | `computadores`, `projetor`, `ar_condicionado`, `quadro_branco` |
 | `auditorio` | 120 | `projetor`, `ar_condicionado`, `som` |
+| `auditorio_2` | 80 | `projetor`, `ar_condicionado`, `som`, `quadro_branco` |
 
 ### 3.2. Regras Auxiliares de Inferência
 
@@ -119,16 +124,21 @@ Status = disponivel.
 ```
 
 ### Caso 2 — Listagem geral de todas as salas por *Backtracking*
-Passando `Sala` como variável livre, o motor de inferência percorre toda a base e informa a situação exata de cada espaço na segunda-feira das 19h às 21h (incluindo o bloqueio por `em_manutencao` no `lab_inf_2`):
+Passando `Sala` como variável livre, o motor de inferência percorre toda a base e informa a situação exata de cada um dos 12 espaços na segunda-feira das 19h às 21h (incluindo os bloqueios por `em_manutencao` na `cab_201` e no `lab_inf_2`):
 ```prolog
 ?- verificar_sala(Sala, segunda, 19, 21, Status).
-Sala = cab_101,   Status = indisponivel(aula('Linguagens e Paradigmas de Programacao')) ;
-Sala = lab_inf_1, Status = indisponivel(aula('Banco de Dados')) ;
-Sala = auditorio, Status = indisponivel(reserva('Semana da Computacao')) ;
-Sala = cab_102,   Status = indisponivel(reserva('Reuniao de Colegiado')) ;
-Sala = lab_inf_2, Status = indisponivel(em_manutencao) ;
-Sala = cab_103,   Status = disponivel ;
-Sala = lab_inf_3, Status = disponivel.
+Sala = cab_101,     Status = indisponivel(aula('Linguagens e Paradigmas de Programacao')) ;
+Sala = lab_inf_1,   Status = indisponivel(aula('Banco de Dados')) ;
+Sala = lab_inf_4,   Status = indisponivel(aula('Estrutura de Dados')) ;
+Sala = auditorio,   Status = indisponivel(reserva('Semana da Computacao')) ;
+Sala = cab_102,     Status = indisponivel(reserva('Reuniao de Colegiado')) ;
+Sala = cab_201,     Status = indisponivel(em_manutencao) ;
+Sala = lab_inf_2,   Status = indisponivel(em_manutencao) ;
+Sala = cab_103,     Status = disponivel ;
+Sala = cab_202,     Status = disponivel ;
+Sala = cab_203,     Status = disponivel ;
+Sala = lab_inf_3,   Status = disponivel ;
+Sala = auditorio_2, Status = disponivel.
 ```
 
 ### Caso 3 — Descoberta de dias livres para uma sala específica
@@ -142,40 +152,40 @@ Dia = sabado.
 ```
 
 ### Caso 4 — Recomendação integrada quando há conflito na aula de LPP
-Ao tentar reservar a `cab_101` na segunda-feira (19h–21h) para 35 alunos exigindo projetor e ar-condicionado, o sistema aponta o conflito com a aula de LPP e lista automaticamente as salas substitutas compatíveis:
+Ao tentar reservar a `cab_101` na segunda-feira (19h–21h) para 35 alunos exigindo projetor e ar-condicionado, o sistema aponta o conflito com a aula de LPP e lista automaticamente as salas substitutas compatíveis (note que a `cab_203`, apesar de livre e com 60 lugares, é descartada automaticamente por não possuir `projetor`):
 ```prolog
 ?- consultar_reserva(cab_101, segunda, 19, 21, 35, [projetor, ar_condicionado], Resultado).
 Resultado = indisponivel(
     aula('Linguagens e Paradigmas de Programacao'),
-    alternativas([cab_103, lab_inf_3])
+    alternativas([auditorio_2, cab_103, cab_202, lab_inf_3])
 ).
 ```
 
 ### Caso 5 — Recomendação integrada quando a sala está em manutenção
-Mesmo sem aulas ou eventos agendados na terça-feira (19h–21h), o `lab_inf_2` possui a propriedade `em_manutencao` em seu cadastro. O sistema bloqueia a reserva informando o motivo e sugere os outros laboratórios disponíveis:
+Mesmo sem aulas ou eventos agendados na terça-feira (19h–21h), a `cab_201` possui a propriedade `em_manutencao` em seu cadastro. O sistema bloqueia a reserva informando o motivo e sugere todas as salas livres compatíveis:
 ```prolog
-?- consultar_reserva(lab_inf_2, terca, 19, 21, 20, [computadores, ar_condicionado], Resultado).
+?- consultar_reserva(cab_201, terca, 19, 21, 35, [projetor, ar_condicionado], Resultado).
 Resultado = indisponivel(
     em_manutencao,
-    alternativas([lab_inf_1, lab_inf_3])
+    alternativas([auditorio, auditorio_2, cab_101, cab_103, cab_202, lab_inf_3, lab_inf_4])
 ).
 ```
 
 ### Caso 6 — Recomendação integrada quando falta recurso ou capacidade
-Na terça-feira (19h–21h), a `cab_101` está livre e comporta 35 alunos, mas não possui sistema de `som`. O sistema identifica o equipamento ausente e recomenda o `auditorio` (já que a `cab_102` está em aula nesse horário):
+Na segunda-feira (19h–21h), a `cab_203` está livre e comporta 60 alunos, mas não possui `projetor`. Ao solicitar uma sala para 50 alunos com `projetor` e `ar_condicionado`, o sistema identifica `falta_recurso(projetor)` e recomenda o `auditorio_2` (única sala livre nesse horário com capacidade para 50+ alunos e projetor):
 ```prolog
-?- consultar_reserva(cab_101, terca, 19, 21, 35, [projetor, som], Resultado).
+?- consultar_reserva(cab_203, segunda, 19, 21, 50, [projetor, ar_condicionado], Resultado).
 Resultado = indisponivel(
-    falta_recurso(som),
-    alternativas([auditorio])
+    falta_recurso(projetor),
+    alternativas([auditorio_2])
 ).
 ```
-De forma análoga, caso a sala desejada não comporte a turma (ex.: solicitar 50 lugares no `lab_inf_1` na quarta-feira das 19h às 21h), o sistema aponta `capacidade_insuficiente(30, 50)` e sugere salas maiores disponíveis:
+De forma análoga, caso a sala desejada não comporte a turma (ex.: solicitar 50 lugares no `lab_inf_1` na quarta-feira das 19h às 21h), o sistema aponta `capacidade_insuficiente(30, 50)` e sugere salas maiores disponíveis com projetor:
 ```prolog
 ?- consultar_reserva(lab_inf_1, quarta, 19, 21, 50, [projetor, ar_condicionado], Resultado).
 Resultado = indisponivel(
     capacidade_insuficiente(30, 50),
-    alternativas([auditorio, cab_102])
+    alternativas([auditorio, auditorio_2, cab_102])
 ).
 ```
 

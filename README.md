@@ -95,14 +95,14 @@ salas_alternativas(segunda, 19, 21, 30, [projetor, ar_condicionado], Salas).
 consultar_reserva(cab_101, segunda, 19, 21, 35, [projetor, ar_condicionado], Resultado).
 ```
 
-**6. Consulta completa — sala bloqueada pela propriedade `em_manutencao`:**
+**6. Consulta completa — sala bloqueada pela propriedade `em_manutencao` (`cab_201`):**
 ```prolog
-consultar_reserva(lab_inf_2, terca, 19, 21, 20, [computadores, ar_condicionado], Resultado).
+consultar_reserva(cab_201, terca, 19, 21, 35, [projetor, ar_condicionado], Resultado).
 ```
 
-**7. Consulta completa — sala livre no horário, mas sem um recurso exigido (`som`):**
+**7. Consulta completa — sala de 60 lugares livre no horário, mas sem `projetor` (`cab_203`):**
 ```prolog
-consultar_reserva(cab_101, terca, 19, 21, 35, [projetor, som], Resultado).
+consultar_reserva(cab_203, segunda, 19, 21, 50, [projetor, ar_condicionado], Resultado).
 ```
 
 **8. Consulta completa — sala disponível e atendendo a todos os requisitos:**
