@@ -122,6 +122,7 @@ Status = indisponivel(aula('Linguagens e Paradigmas de Programacao')).
 ?- verificar_sala(cab_103, segunda, 19, 21, Status).
 Status = disponivel.
 ```
+![PrintResultado](image.png)
 
 ### Caso 2 — Listagem geral de todas as salas por *Backtracking*
 Passando `Sala` como variável livre, o motor de inferência percorre toda a base e informa a situação exata de cada um dos 12 espaços na segunda-feira das 19h às 21h (incluindo os bloqueios por `em_manutencao` na `cab_201` e no `lab_inf_2`):
@@ -140,6 +141,7 @@ Sala = cab_203,     Status = disponivel ;
 Sala = lab_inf_3,   Status = disponivel ;
 Sala = auditorio_2, Status = disponivel.
 ```
+![PrintResultadoCaso02](image-1.png)
 
 ### Caso 3 — Descoberta de dias livres para uma sala específica
 Passando `Dia` como variável livre, o sistema deduz em quais dias da semana a `cab_101` está disponível das 19h às 21h:
@@ -150,7 +152,7 @@ Dia = quinta ;
 Dia = sexta ;
 Dia = sabado.
 ```
-
+![PrintResultadoCaso03](image-2.png)
 ### Caso 4 — Recomendação integrada quando há conflito na aula de LPP
 Ao tentar reservar a `cab_101` na segunda-feira (19h–21h) para 35 alunos exigindo projetor e ar-condicionado, o sistema aponta o conflito com a aula de LPP e lista automaticamente as salas substitutas compatíveis (note que a `cab_203`, apesar de livre e com 60 lugares, é descartada automaticamente por não possuir `projetor`):
 ```prolog
@@ -160,7 +162,7 @@ Resultado = indisponivel(
     alternativas([auditorio_2, cab_103, cab_202, lab_inf_3])
 ).
 ```
-
+![PrintResultadoCaso04](image-3.png)
 ### Caso 5 — Recomendação integrada quando a sala está em manutenção
 Mesmo sem aulas ou eventos agendados na terça-feira (19h–21h), a `cab_201` possui a propriedade `em_manutencao` em seu cadastro. O sistema bloqueia a reserva informando o motivo e sugere todas as salas livres compatíveis:
 ```prolog
@@ -170,7 +172,7 @@ Resultado = indisponivel(
     alternativas([auditorio, auditorio_2, cab_101, cab_103, cab_202, lab_inf_3, lab_inf_4])
 ).
 ```
-
+![PrintResultadoCaso05](image-7.png)
 ### Caso 6 — Recomendação integrada quando falta recurso ou capacidade
 Na segunda-feira (19h–21h), a `cab_203` está livre e comporta 60 alunos, mas não possui `projetor`. Ao solicitar uma sala para 50 alunos com `projetor` e `ar_condicionado`, o sistema identifica `falta_recurso(projetor)` e recomenda o `auditorio_2` (única sala livre nesse horário com capacidade para 50+ alunos e projetor):
 ```prolog
@@ -188,25 +190,26 @@ Resultado = indisponivel(
     alternativas([auditorio, auditorio_2, cab_102])
 ).
 ```
-
+![PrintResultadoCaso06](image-5.png)
 ### Caso 7 — Confirmação de reserva válida e compatível
 Quando a sala solicitada está livre, operacional e atende integralmente à capacidade e aos recursos:
 ```prolog
 ?- consultar_reserva(cab_103, segunda, 19, 21, 35, [projetor, ar_condicionado], Resultado).
 Resultado = disponivel(cab_103).
 ```
-
-> *[Opcional: inserir aqui capturas de tela das consultas acima executadas no SWISH ou no terminal do SWI-Prolog antes de exportar para PDF.]*
+![PrintResultadoCaso07](image-6.png)
 
 ---
 
 ## 6. Declaração de Uso de Inteligência Artificial
 
-Em conformidade com as diretrizes estabelecidas para a entrega do PFD (Parte 2), declara-se que ferramentas de Inteligência Artificial generativa foram utilizadas como apoio técnico nas seguintes etapas:
+Em conformidade com as diretrizes estabelecidas, declara-se que ferramentas de Inteligência Artificial generativa foram utilizadas como apoio técnico.
+
+O modelo utilizado foi o Gemini 4 Carbon com o esforço High.
 
 1. **Revisão de casos de borda em Prolog:** análise do comportamento da negação por falha (`\+`) com variáveis livres, validação de intervalos de horário e remoção de cortes procedimentais (`!`) desnecessários em `verificar_sala/5` para preservar o *backtracking* completo;
-2. **Refinamento da regra integradora (`consultar_reserva/7`):** unificação da verificação de agenda, estado de manutenção, capacidade e recursos com a sugestão automática de salas alternativas;
-3. **Apoio na estruturação e revisão textual deste relatório técnico.**
+
+2. **Apoio na estruturação e revisão textual deste relatório técnico.**
 
 Toda a modelagem da base de conhecimento, regras lógicas de inferência e validações dos casos de teste foram revisadas, testadas e compreendidas integralmente pelos membros do grupo.
 
