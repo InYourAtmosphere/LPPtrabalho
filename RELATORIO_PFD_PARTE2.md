@@ -10,10 +10,10 @@
 
 | # | Nome Completo | Matrícula |
 | :-: | :--- | :--- |
-| 1 | Finéias Antônio | `[Inserir matrícula]` |
-| 2 | Gabriela Brasileiro | `[Inserir matrícula]` |
-| 3 | Heitor Marx Vaz | `[Inserir matrícula]` |
-| 4 | Túlio Vitorette | `[Inserir matrícula]` |
+| 1 | Finéias Antônio | 202503290 |
+| 2 | Gabriela Brasileiro | 202503293 |
+| 3 | Heitor Marx Vaz | 202503296 |
+| 4 | Túlio Vitorette | 202605649 |
 
 ---
 
